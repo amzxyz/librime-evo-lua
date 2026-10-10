@@ -54,6 +54,7 @@ public:
   static Lua *from_state(lua_State *L);
 private:
   lua_State *L_;
+  bool closing_ = false;
 };
 
 namespace LuaImpl {

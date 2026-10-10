@@ -228,6 +228,8 @@ Lua::Lua() {
 }
 
 Lua::~Lua() {
+  // lua_close runs finalizers that can release a Lua translation.
+  closing_ = true;
   lua_close(L_);
 }
 
@@ -265,10 +267,16 @@ std::shared_ptr<LuaObj> Lua::getglobal(const std::string &v) {
 }
 
 void Lua::gc() {
+  if (closing_) {
+    return;
+  }
   lua_gc(L_, LUA_GCCOLLECT, 0);
 }
 
 void Lua::gc_step(int kb) {
+  if (closing_) {
+    return;
+  }
   lua_gc(L_, LUA_GCSTEP, kb);
 }
 
