@@ -1394,6 +1394,13 @@ namespace ConfigReg {
       return optional<string>{};
   }
 
+  optional<string> get_resource(T &t, const string &path) {
+    string v;
+    if (t.GetResource(path, &v))
+      return v;
+    return optional<string>{};
+  }
+
   // GetString : overload function
   bool set_string(T &t, const string &path, const string &value) {
     return t.SetString(path, value);
@@ -1447,6 +1454,7 @@ namespace ConfigReg {
     { "get_int", WRAP(get_int) },
     { "get_double", WRAP(get_double) },
     { "get_string", WRAP(get_string) },
+    { "get_resource", WRAP(get_resource) },
 
     { "set_bool", WRAPMEM(T::SetBool) },
     { "set_int", WRAPMEM(T::SetInt) },
