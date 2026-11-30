@@ -22,6 +22,13 @@ if("@WIN32@" AND NOT "@MINGW@")
   file(READ "${src}/msvcbuild.bat" batch)
   string(REPLACE "@set LJCOMPILE=cl " "@set LJCOMPILE=cl @luajit_crt@ " batch "${batch}")
   string(REPLACE "@del *.obj *.manifest" "@del *.manifest" batch "${batch}")
+  string(TOUPPER "@luajit_config@" config)
+  if(config STREQUAL "RELEASE" OR config STREQUAL "MINSIZEREL")
+    string(REPLACE "@set LJCOMPILETARGET=/Zi"
+                   "@set LJCOMPILETARGET=" batch "${batch}")
+    string(REPLACE "@set LJLINKTYPE=/DEBUG /RELEASE"
+                   "@set LJLINKTYPE=/RELEASE" batch "${batch}")
+  endif()
   file(WRITE "${src}/msvcbuild.bat" "${batch}")
   set(debug_arg)
   if("@luajit_config@" STREQUAL "Debug")
