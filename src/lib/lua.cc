@@ -228,7 +228,7 @@ Lua::Lua() {
 }
 
 Lua::~Lua() {
-  // lua_close runs finalizers that can release a Lua translation.
+  // A finalizer run by lua_close can reenter the bindings.
   closing_ = true;
   lua_close(L_);
 }
@@ -266,18 +266,41 @@ std::shared_ptr<LuaObj> Lua::getglobal(const std::string &v) {
   return o;
 }
 
-void Lua::gc() {
+// Pace incremental collection at binding calls using the last live heap size.
+void Lua::gc_tick() {
   if (closing_) {
     return;
   }
-  lua_gc(L_, LUA_GCCOLLECT, 0);
-}
+  const int heap_kb = lua_gc(L_, LUA_GCCOUNT, 0);
+  if (heap_kb <= 0) {
+    return;
+  }
+  if (gc_live_kb_ == 0) {
+    gc_live_kb_ = heap_kb;
+    return;
+  }
 
-void Lua::gc_step(int kb) {
-  if (closing_) {
+  constexpr int kSlackKb = 32;
+  constexpr int kStepKb = 4;
+  const bool collect_all = heap_kb > 4LL * gc_live_kb_;
+  if (!collect_all && heap_kb <= 2LL * gc_live_kb_ + kSlackKb) {
     return;
   }
-  lua_gc(L_, LUA_GCSTEP, kb);
+  // LuaJIT pauses the collector during finalizers and after an explicit stop.
+  if (lua_gc(L_, LUA_GCISRUNNING, 0) == 0) {
+    return;
+  }
+
+  if (collect_all) {
+    lua_gc(L_, LUA_GCCOLLECT, 0);
+  } else if (lua_gc(L_, LUA_GCSTEP, kStepKb) != 1) {
+    return;
+  }
+
+  const int live_kb = lua_gc(L_, LUA_GCCOUNT, 0);
+  if (live_kb > 0) {
+    gc_live_kb_ = live_kb;
+  }
 }
 
 LuaObj::LuaObj(lua_State *L, int i) : L_(L) {

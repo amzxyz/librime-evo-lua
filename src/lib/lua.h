@@ -34,9 +34,6 @@ public:
 
   std::shared_ptr<LuaObj> newthreadx(lua_State *L, int nargs);
 
-  void gc();
-  void gc_step(int kb);
-
   template <typename ... I>
   std::shared_ptr<LuaObj> newthread(I ... input);
 
@@ -53,8 +50,11 @@ public:
 
   static Lua *from_state(lua_State *L);
 private:
+  void gc_tick();
+
   lua_State *L_;
   bool closing_ = false;
+  int gc_live_kb_ = 0;
 };
 
 namespace LuaImpl {

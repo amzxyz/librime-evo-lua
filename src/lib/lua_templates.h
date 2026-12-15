@@ -495,13 +495,16 @@ LuaResult<O> Lua::resume(std::shared_ptr<LuaObj> f) {
   if (status == LUA_YIELD) {
     auto r = todata_safe<O>(C, -1);
     lua_pop(C, 1);
+    gc_tick();
     return r;
   } else {
     if (status != LUA_OK) {
       std::string e = lua_tostring(C, -1);
       lua_pop(C, 1);
+      gc_tick();
       return LuaResult<O>::Err({status, e});
     }
+    gc_tick();
     return LuaResult<O>::Err({status, ""});
   }
 }
@@ -514,11 +517,13 @@ LuaResult<O> Lua::call(I ... input) {
   if (status != LUA_OK) {
     std::string e = lua_tostring(L_, -1);
     lua_pop(L_, 1);
+    gc_tick();
     return LuaResult<O>::Err({status, e});
   }
 
   auto r = todata_safe<O>(L_, -1);
   lua_pop(L_, 1);
+  gc_tick();
   return r;
 }
 
@@ -530,9 +535,11 @@ LuaResult<void> Lua::void_call(I ... input) {
   if (status != LUA_OK) {
     std::string e = lua_tostring(L_, -1);
     lua_pop(L_, 1);
+    gc_tick();
     return LuaResult<void>::Err({status, e});
   }
 
+  gc_tick();
   return LuaResult<void>::Ok();
 }
 
