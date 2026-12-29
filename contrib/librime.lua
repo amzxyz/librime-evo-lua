@@ -365,6 +365,7 @@ function KeySequence(repr) end
 ---@field text string
 ---@field comment string
 ---@field preedit string
+---@field is_correction boolean Whether the candidate comes from spelling correction (read-only).
 ---@field get_dynamic_type fun(self: self): CandidateDynamicType
 ---@field get_genuine fun(self: self): Candidate
 ---@field get_genuines fun(self: self): Candidate[]

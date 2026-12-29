@@ -9,6 +9,7 @@
 #include <rime/config.h>
 #include <rime/config/config_component.h>
 #include <rime/config/config_types.h>
+#include <rime/gear/script_translation.h>
 #include <rime/gear/translator_commons.h>
 #include <rime/dict/reverse_lookup_dictionary.h>
 #include <rime/key_event.h>
@@ -352,6 +353,7 @@ namespace CandidateReg {
     { "text", WRAPMEM(T, text) },
     { "comment", WRAPMEM(T, comment) },
     { "preedit", WRAPMEM(T, preedit) },
+    { "is_correction", WRAP(IsCorrectionCandidate) },
     { NULL, NULL },
   };
 
