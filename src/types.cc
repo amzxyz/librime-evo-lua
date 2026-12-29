@@ -785,6 +785,66 @@ namespace CommitHistoryReg {
 namespace ContextReg {
   using T = Context;
 
+#ifdef RIME_EVO_PANEL
+  static bool panel_enabled(T& ctx) { return ctx.panel().enabled(); }
+  static size_t generation(T& ctx) { return ctx.panel().generation(); }
+  static size_t revision(T& ctx) { return ctx.panel().revision(); }
+
+  static int set_tip(lua_State* L) {
+    auto& panel = LuaType<T&>::todata(L, 1).panel();
+    auto id = luaL_checkstring(L, 2);
+    auto text = luaL_checkstring(L, 3);
+    auto level = luaL_optstring(L, 4, "info");
+    auto priority = luaL_optinteger(L, 5, 0);
+    auto generation = luaL_optinteger(L, 6, panel.generation());
+    lua_pushboolean(L, panel.SetTip(id, text, level, priority, generation));
+    return 1;
+  }
+
+  static int clear_tip(lua_State* L) {
+    auto& panel = LuaType<T&>::todata(L, 1).panel();
+    auto id = luaL_checkstring(L, 2);
+    auto generation = luaL_optinteger(L, 3, panel.generation());
+    lua_pushboolean(L, panel.SetTip(id, "", "", 0, generation));
+    return 1;
+  }
+
+  static int tips(lua_State* L) {
+    auto tips = LuaType<T&>::todata(L, 1).panel().Tips();
+    lua_createtable(L, tips.size(), 0);
+    int i = 0;
+    for (const auto& tip : tips) {
+      lua_createtable(L, 0, 4);
+      lua_pushstring(L, tip.id.c_str());
+      lua_setfield(L, -2, "id");
+      lua_pushstring(L, tip.text.c_str());
+      lua_setfield(L, -2, "text");
+      lua_pushstring(L, tip.level.c_str());
+      lua_setfield(L, -2, "level");
+      lua_pushinteger(L, tip.priority);
+      lua_setfield(L, -2, "priority");
+      lua_rawseti(L, -2, ++i);
+    }
+    return 1;
+  }
+
+  static bool set_aux(T& ctx, const string& id, const CandidateList& items,
+                      bool fallback, size_t generation) {
+    return ctx.panel().Publish(id, items, fallback, generation);
+  }
+
+  static CandidateList get_aux(T& ctx) {
+    CandidateList items;
+    for (const auto& item : ctx.panel().aux())
+      items.push_back(item.candidate);
+    return items;
+  }
+
+  static bool select_aux(T& ctx, size_t index, size_t revision) {
+    return ctx.panel().Action(revision, RIME_PANEL_SELECT_AUX, index, 1);
+  }
+#endif
+
 #ifdef RIME_EVO_SETTINGS
   // Return a copy: a subsequent selection may replace the underlying list.
   static vector<string> get_setting_values(T& context, const string& group) {
@@ -818,6 +878,14 @@ namespace ContextReg {
   };
 
   static const luaL_Reg methods[] = {
+#ifdef RIME_EVO_PANEL
+    { "set_tip", set_tip },
+    { "clear_tip", clear_tip },
+    { "get_tips", tips },
+    { "set_aux_candidates", WRAP(set_aux) },
+    { "get_aux_candidates", WRAP(get_aux) },
+    { "select_aux_candidate", WRAP(select_aux) },
+#endif
     { "commit", WRAPMEM(T::Commit) },
     { "get_commit_text", WRAPMEM(T::GetCommitText) },
     { "get_script_text", WRAPMEM(T::GetScriptText) },
@@ -855,6 +923,11 @@ namespace ContextReg {
   };
 
   static const luaL_Reg vars_get[] = {
+#ifdef RIME_EVO_PANEL
+    { "panel_enabled", WRAP(panel_enabled) },
+    { "panel_generation", WRAP(generation) },
+    { "panel_revision", WRAP(revision) },
+#endif
     { "composition", WRAP(get_composition) },
     { "input", WRAPMEM(T::input) },
     { "caret_pos", WRAPMEM(T::caret_pos) },

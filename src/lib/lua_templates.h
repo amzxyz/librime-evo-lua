@@ -391,7 +391,9 @@ struct LuaType<std::vector<T>> {
     int n = lua_rawlen(L, j);
     for (int i = 0; i < n; i++) {
       lua_rawgeti(L, j, i + 1);
-      o.push_back(LuaType<T>::todata(L, -1, C));
+      // Userdata conversion pushes its metatable before reading the object.
+      // Keep the element at an absolute stack index across those pushes.
+      o.push_back(LuaType<T>::todata(L, lua_gettop(L), C));
       lua_pop(L, 1);
     }
     return o;

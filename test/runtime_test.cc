@@ -126,6 +126,21 @@ TEST(LuaRuntime, FinalizerCanCallBindingWhileCollectionIsPaused) {
   EXPECT_TRUE(result.get());
 }
 
+TEST(LuaRuntime, CandidateLikeUserdataArrayPreservesIdentity) {
+  Lua lua;
+  lua.to_state([](lua_State* state) {
+    C_State call;
+    using List = std::vector<std::shared_ptr<int>>;
+    List objects{std::make_shared<int>(7), std::make_shared<int>(9)};
+    LuaType<List>::pushdata(state, objects);
+    const int index = lua_gettop(state);
+    const auto& result = LuaType<const List&>::todata(state, index, &call);
+    lua_pop(state, 1);
+    lua_gc(state, LUA_GCCOLLECT, 0);
+    EXPECT_EQ(objects, result);
+  });
+}
+
 TEST(LuaRuntime, WideIntegerBinding) {
   Lua lua;
   lua.to_state([](lua_State* state) {
